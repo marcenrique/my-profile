@@ -1,6 +1,6 @@
 # CC 207B Unit 7 Exercise
 
-**Live site** — Add the confirmed GitHub Pages URL here after deployment.
+**Live site** [Mark Henry Alejandro Profile](https://marcenrique.github.io/my-profile/)
 
 ## Unit 8 release
 
