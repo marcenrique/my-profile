@@ -1,0 +1,66 @@
+name: Unit 8 Android APK
+on:
+  push:
+    branches: [unit8-android-build]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build profile APKs
+        env:
+          CMS_URL: ${{ vars.CMS_URL }}
+          OMDB_KEY: ${{ secrets.OMDB_KEY }}
+        run: |
+          test -n "$CMS_URL"
+          flutter build apk --release "--dart-define=CMS_URL=$CMS_URL" "--dart-define=OMDB_KEY=$OMDB_KEY"
+          flutter build apk --debug "--dart-define=CMS_URL=$CMS_URL" "--dart-define=OMDB_KEY=$OMDB_KEY"
+      - name: Count embedded OMDb key without printing it
+        env:
+          CMS_URL: ${{ vars.CMS_URL }}
+          OMDB_KEY: ${{ secrets.OMDB_KEY }}
+        if: success()
+        run: |
+          if [ -n "$OMDB_KEY" ]; then
+            flutter build web --release "--dart-define=CMS_URL=$CMS_URL" "--dart-define=OMDB_KEY=$OMDB_KEY"
+            python - <<'PY' > omdb-build-evidence.txt
+          from pathlib import Path
+          import os
+          key = os.environ['OMDB_KEY'].encode()
+          print('Nonempty OMDb key occurrences in the release web bundle:', Path('build/web/main.dart.js').read_bytes().count(key))
+          PY
+          else
+            echo 'OMDb key was not configured for this build.' > omdb-build-evidence.txt
+          fi
+      - name: Verify APK signing and record version and sizes
+        run: |
+          set -o pipefail
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          signer="$(find "$sdk/build-tools" -name apksigner | sort -V | tail -1)"
+          aapt="$(dirname "$signer")/aapt"
+          for apk in build/app/outputs/flutter-apk/*.apk; do
+            echo "$(basename "$apk") $(stat --format=%s "$apk") bytes"
+            "$signer" verify --verbose --print-certs "$apk"
+            "$aapt" dump badging "$apk" | sed -n '/^package:/p;/^application-label:/p'
+          done | tee apk-evidence.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-profile-unit8-android
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            apk-evidence.txt
+            omdb-build-evidence.txt
+          if-no-files-found: error
+
+
