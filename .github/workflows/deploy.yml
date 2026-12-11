@@ -1,3 +1,4 @@
+
 # Continuous deployment: every push to main that passes the tests is built
 # and published to GitHub Pages, with no manual step.
 #
@@ -5,6 +6,7 @@
 # Settings > Secrets and variables > Actions:
 #   Variables: CMS_URL
 #   Secrets:   OMDB_KEY
+
 name: Deploy to GitHub Pages
 
 on:
@@ -26,24 +28,29 @@ jobs:
   build:
     if: ${{ vars.CMS_URL != '' }}
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - run: flutter pub get
-      # A failing test stops the job here: nothing is deployed.
-      - run: flutter test
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # A failing test stops the job here.
+      - name: Run tests
+        run: flutter test
+
       - name: Build the web app
-        env:
-          CMS_URL: ${{ vars.CMS_URL }}
-          OMDB_KEY: ${{ secrets.OMDB_KEY }}
         run: >-
           flutter build web --release
           --base-href "/${{ github.event.repository.name }}/"
-          "--dart-define=CMS_URL=$CMS_URL"
-          "--dart-define=OMDB_KEY=$OMDB_KEY"
+          --dart-define=CMS_URL=${{ vars.CMS_URL }}
+          --dart-define=OMDB_KEY=${{ secrets.OMDB_KEY }}
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
@@ -51,9 +58,11 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
