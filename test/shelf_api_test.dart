@@ -102,9 +102,9 @@ void main() {
     },
   );
 
-  test('Strapi follows pages and fetches updated notes again', () async {
+  test('Sanity fetches and reapplies published pick updates', () async {
     var note = 'First note';
-    final source = StrapiPickSource('http://localhost:1337/');
+    final source = SanityPickSource('test-project');
     await http.runWithClient(
       () async {
         final picks = await source.fetchPicks();
@@ -114,20 +114,27 @@ void main() {
         expect((await source.fetchPicks()).first.note, 'Updated note');
       },
       () => MockClient((request) async {
-        expect(request.url.path, '/api/picks');
-        final first = request.url.queryParameters['pagination[page]'] == '1';
+        expect(request.url.host, 'test-project.apicdn.sanity.io');
+        expect(request.url.path, '/v2025-07-11/data/query/production');
+        expect(
+          request.url.queryParameters['query'],
+          contains('*[_type == "pick"]'),
+        );
         return _json({
-          'data': [
+          'result': [
             {
-              'title': first ? 'The Hobbit' : 'Interstellar',
-              'kind': first ? 'book' : 'movie',
-              'externalId': first ? 'OL27482W' : 'tt0816692',
+              'title': 'The Hobbit',
+              'kind': 'book',
+              'externalId': 'OL27482W',
               'note': note,
             },
+            {
+              'title': 'Interstellar',
+              'kind': 'movie',
+              'externalId': 'tt0816692',
+              'note': 'A great film.',
+            },
           ],
-          'meta': {
-            'pagination': {'pageCount': 2},
-          },
         });
       }),
     );

@@ -6,9 +6,10 @@ import 'package:http/http.dart' as http;
 import '../models/shelf.dart';
 
 const omdbKey = String.fromEnvironment('OMDB_KEY');
-const cmsUrl = String.fromEnvironment(
-  'CMS_URL',
-  defaultValue: 'http://localhost:1337',
+const sanityProjectId = String.fromEnvironment('SANITY_PROJECT_ID');
+const sanityDataset = String.fromEnvironment(
+  'SANITY_DATASET',
+  defaultValue: 'production',
 );
 
 class ApiException implements Exception {
@@ -125,35 +126,34 @@ abstract interface class PickSource {
   Future<List<Pick>> fetchPicks();
 }
 
-class StrapiPickSource implements PickSource {
-  const StrapiPickSource(this.baseUrl);
+class SanityPickSource implements PickSource {
+  const SanityPickSource(this.projectId, {this.dataset = 'production'});
 
-  final String baseUrl;
+  final String projectId;
+  final String dataset;
 
   @override
   Future<List<Pick>> fetchPicks() async {
-    final base = Uri.parse(baseUrl);
-    final path = base.path.endsWith('/')
-        ? base.path.substring(0, base.path.length - 1)
-        : base.path;
-    final picks = <Pick>[];
-    var page = 1;
-    int pageCount;
-    do {
-      final json = await _getJson(
-        base.replace(
-          path: '$path/api/picks',
-          queryParameters: {'sort': 'title:asc', 'pagination[page]': '$page'},
-        ),
-        'Strapi',
+    if (projectId.isEmpty) {
+      throw const ApiException(
+        'Set SANITY_PROJECT_ID to load picks from Sanity.',
       );
-      picks.addAll(
-        (json['data'] as List).cast<Map<String, dynamic>>().map(Pick.fromJson),
-      );
-      pageCount = (json['meta']?['pagination']?['pageCount'] as int?) ?? page;
-      page++;
-    } while (page <= pageCount);
-    return picks;
+    }
+
+    const query =
+        '*[_type == "pick"] | order(title asc) {title, kind, externalId, note}';
+    final json = await _getJson(
+      Uri.https(
+        '$projectId.apicdn.sanity.io',
+        '/v2025-07-11/data/query/$dataset',
+        {'query': query},
+      ),
+      'Sanity',
+    );
+    return (json['result'] as List)
+        .cast<Map<String, dynamic>>()
+        .map(Pick.fromJson)
+        .toList();
   }
 }
 

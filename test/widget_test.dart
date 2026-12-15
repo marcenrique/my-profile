@@ -28,7 +28,10 @@ void main() {
         await tester.tap(find.text('Shelf'));
         await tester.pumpAndSettle();
         expect(find.text('My Shelf'), findsOneWidget);
-        expect(find.text('No published picks yet.'), findsOneWidget);
+        expect(
+          find.text('Set SANITY_PROJECT_ID to load picks from Sanity.'),
+          findsOneWidget,
+        );
 
         await tester.tap(find.text('Books'));
         await tester.pumpAndSettle();
@@ -47,8 +50,8 @@ void main() {
         expect(find.byTooltip('Copy ID'), findsOneWidget);
       },
       () => MockClient((request) async {
-        if (request.url.path == '/api/picks') {
-          return http.Response('{"data":[]}', 200);
+        if (request.url.path.contains('/data/query/')) {
+          return http.Response('{"result":[]}', 200);
         }
         expect(request.url.queryParameters['q'], 'hobbit');
         searches++;

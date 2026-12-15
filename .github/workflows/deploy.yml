@@ -4,7 +4,7 @@
 #
 # Setup (once): Settings > Pages > Source: GitHub Actions.
 # Settings > Secrets and variables > Actions:
-#   Variables: CMS_URL
+#   Variables: SANITY_PROJECT_ID, SANITY_DATASET
 #   Secrets:   OMDB_KEY
 
 name: Deploy to GitHub Pages
@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ vars.CMS_URL != '' }}
+    if: ${{ vars.SANITY_PROJECT_ID != '' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -48,7 +48,8 @@ jobs:
         run: >-
           flutter build web --release
           --base-href "/${{ github.event.repository.name }}/"
-          --dart-define=CMS_URL=${{ vars.CMS_URL }}
+          --dart-define=SANITY_PROJECT_ID=${{ vars.SANITY_PROJECT_ID }}
+          --dart-define=SANITY_DATASET=${{ vars.SANITY_DATASET || 'production' }}
           --dart-define=OMDB_KEY=${{ secrets.OMDB_KEY }}
 
       - uses: actions/upload-pages-artifact@v3

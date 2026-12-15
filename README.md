@@ -4,8 +4,8 @@
 
 ## Unit 8 release
 
-1. Push this project to its own public repository. Set **Settings → Pages → Source** to **GitHub Actions**. Set the repository variable `CMS_URL` to the same hosted HTTPS Strapi origin as the assignment, and set the repository secret `OMDB_KEY` to your activated key. Allow the Pages origin in Strapi CORS. Check that `/api/picks` returns published entries.
-2. For local builds, create the ignored `release-defines.json` with `CMS_URL` and `OMDB_KEY`. Run both `flutter build apk --release --dart-define-from-file=release-defines.json` and `flutter build apk --debug --dart-define-from-file=release-defines.json`. On Windows, compare the sizes with `Get-ChildItem build/app/outputs/flutter-apk/*.apk | Select-Object Name,Length`. The exercise uses the Flutter debug signing configuration for its local Android release build.
+1. Push this project to its own public repository. Set **Settings → Pages → Source** to **GitHub Actions**. Set the repository variables `SANITY_PROJECT_ID` and `SANITY_DATASET`, and set the repository secret `OMDB_KEY` to your activated key. Add the GitHub Pages origin to **Sanity Manage → API → CORS Origins**. Confirm that the published `pick` documents return through the Sanity Content Lake.
+2. For local builds, create the ignored `release-defines.json` with `SANITY_PROJECT_ID`, `SANITY_DATASET`, and `OMDB_KEY`. Run both `flutter build apk --release --dart-define-from-file=release-defines.json` and `flutter build apk --debug --dart-define-from-file=release-defines.json`. On Windows, compare the sizes with `Get-ChildItem build/app/outputs/flutter-apk/*.apk | Select-Object Name,Length`. The exercise uses the Flutter debug signing configuration for its local Android release build.
 3. Test photos, the bark sound, Open Library, OMDb, and My Picks on the hosted site and Android. Capture the phone’s app settings showing 1.1.0. Upload the release APK to Drive and give your instructor access.
 4. To verify the web bundle contains the OMDb key without revealing its value, build with `flutter build web --release --dart-define-from-file=release-defines.json`, then use PowerShell:
 
@@ -16,22 +16,21 @@
    [regex]::Matches($bundle, [regex]::Escape($config.OMDB_KEY)).Count
    ```
 
-My Profile now has a **Shelf** destination with three tabs. **My Picks** reads your published recommendations from Strapi 5. **Books** searches Open Library. **Movies** searches OMDb. The copy button on a search result copies the ID to paste into Strapi.
+My Profile now has a **Shelf** destination with three tabs. **My Picks** reads your published recommendations from Sanity. **Books** searches Open Library. **Movies** searches OMDb. The copy button on a search result copies the ID to paste into Sanity.
 
-## Set up Strapi
+## Set up Sanity
 
-1. Start the Strapi 5 backend from your Unit 7 assignment in development mode with `npm run develop`. Open `http://localhost:1337/admin`.
-2. In **Content-Type Builder**, create a collection type named **Pick** with **Draft & Publish** enabled. Use the plural API ID `picks`. Add the fields below and save.
+1. Create or select a Sanity project and dataset. In Sanity Studio, add a document type named `pick` and publish four records.
+2. Use the fields below.
 
-   | Field | Strapi type |
+   | Field | Sanity type |
    | --- | --- |
-   | `title` | Text, short |
-   | `kind` | Enumeration with `book` and `movie` |
-   | `externalId` | Text, short |
-   | `note` | Text, long |
+   | `title` | String |
+   | `kind` | String list with `book` and `movie` |
+   | `externalId` | String |
+   | `note` | Text |
 
-3. In **Settings → Users & Permissions plugin → Roles → Public → Pick**, enable `find` and save. The app reads only the collection endpoint. After you publish an entry, `http://localhost:1337/api/picks` should return it in the `data` array.
-4. In **Content Manager → Pick**, create and **publish** two books and two movies. Copy their IDs from search results and write a short note in your own words about why you recommend each one.
+3. Sanity documents with `_type: "pick"` are queried by the app. Draft documents are not included from the published dataset. Create and publish two books and two movies. Copy their IDs from search results and write a short note in your own words about why you recommend each one.
 
    | Title to search | Kind | Example external ID |
    | --- | --- | --- |
@@ -40,7 +39,7 @@ My Profile now has a **Shelf** destination with three tabs. **My Picks** reads y
    | Interstellar | `movie` | `tt0816692` |
    | Inception | `movie` | `tt1375666` |
 
-[Strapi REST API documentation](https://docs.strapi.io/cms/api/rest)
+[Sanity GROQ documentation](https://www.sanity.io/docs/groq)
 
 ## Run the app
 
@@ -48,16 +47,16 @@ My Profile now has a **Shelf** destination with three tabs. **My Picks** reads y
 
 ```powershell
 flutter pub get
-flutter run -d chrome --dart-define=CMS_URL=http://localhost:1337 --dart-define=OMDB_KEY=your-key
+flutter run -d chrome --dart-define=SANITY_PROJECT_ID=your-project-id --dart-define=SANITY_DATASET=production --dart-define=OMDB_KEY=your-key
 ```
 
-For an Android emulator, use `flutter devices` to find its device ID, replace `chrome` with that ID, and use `http://10.0.2.2:1337` as the CMS URL. The Android debug build allows local HTTP.
+For an Android emulator, use `flutter devices` to find its device ID and replace `chrome` with that ID. Sanity requests use HTTPS and do not require a local emulator URL.
 
 ## Verify and capture evidence
 
 - Search a book and a movie with three or more characters. Check the result list and copy-button feedback.
 - Open **My Picks** and confirm that all four published records appear. Tap a book and a movie to check that each detail screen shows your recommendation and the API summary.
-- Edit one note in Strapi and publish the change. Pull down on **My Picks** to confirm that the new note appears.
+- Edit one note in Sanity and publish the change. Pull down on **My Picks** to confirm that the new note appears.
 - Add screenshots of the running app to **Evidences** in the exercise document. Useful views include the published picks, a pick detail, book search, and movie search.
 
 The local Flutter project is named `alejandro_unit7_exercise`. Follow the class repository's submission conventions when you upload. The Unit 6 submission used `A/MARK_HENRY_ALEJANDRO/ALEJANDRO-EXERCISE_6`; the corresponding Unit 7 folder would be `A/MARK_HENRY_ALEJANDRO/ALEJANDRO-EXERCISE_7`.

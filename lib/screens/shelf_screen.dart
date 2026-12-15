@@ -28,7 +28,9 @@ class ShelfScreen extends StatelessWidget {
       ),
       body: TabBarView(
         children: [
-          const _MyPicks(source: StrapiPickSource(cmsUrl)),
+          const _MyPicks(
+            source: SanityPickSource(sanityProjectId, dataset: sanityDataset),
+          ),
           _SearchTab<Book>(
             hint: 'Search books',
             icon: Icons.menu_book_outlined,
