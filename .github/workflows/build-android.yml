@@ -1,0 +1,39 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build release APK
+        run: >-
+          flutter build apk --release
+          --dart-define=SANITY_PROJECT_ID=${{ vars.SANITY_PROJECT_ID }}
+          --dart-define=SANITY_DATASET=${{ vars.SANITY_DATASET || 'production' }}
+          --dart-define=OMDB_KEY=${{ secrets.OMDB_KEY }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-profile-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7

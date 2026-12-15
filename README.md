@@ -5,9 +5,10 @@
 ## Unit 8 release
 
 1. Push this project to its own public repository. Set **Settings → Pages → Source** to **GitHub Actions**. Set the repository variables `SANITY_PROJECT_ID` and `SANITY_DATASET`, and set the repository secret `OMDB_KEY` to your activated key. Add the GitHub Pages origin to **Sanity Manage → API → CORS Origins**. Confirm that the published `pick` documents return through the Sanity Content Lake.
-2. For local builds, create the ignored `release-defines.json` with `SANITY_PROJECT_ID`, `SANITY_DATASET`, and `OMDB_KEY`. Run both `flutter build apk --release --dart-define-from-file=release-defines.json` and `flutter build apk --debug --dart-define-from-file=release-defines.json`. On Windows, compare the sizes with `Get-ChildItem build/app/outputs/flutter-apk/*.apk | Select-Object Name,Length`. The exercise uses the Flutter debug signing configuration for its local Android release build.
-3. Test photos, the bark sound, Open Library, OMDb, and My Picks on the hosted site and Android. Capture the phone’s app settings showing 1.1.0. Upload the release APK to Drive and give your instructor access.
-4. To verify the web bundle contains the OMDb key without revealing its value, build with `flutter build web --release --dart-define-from-file=release-defines.json`, then use PowerShell:
+2. To generate an installable APK, open **Actions → Build Android APK → Run workflow** and download the `my-profile-android-apk` artifact. Extract `app-release.apk` from the downloaded archive. This build uses the configured Sanity project and OMDb secret. The APK is signed with the Flutter debug signing configuration for testing, not Play Store distribution.
+3. For local builds, create the ignored `release-defines.json` with `SANITY_PROJECT_ID`, `SANITY_DATASET`, and `OMDB_KEY`. Run both `flutter build apk --release --dart-define-from-file=release-defines.json` and `flutter build apk --debug --dart-define-from-file=release-defines.json`. On Windows, compare the sizes with `Get-ChildItem build/app/outputs/flutter-apk/*.apk | Select-Object Name,Length`.
+4. Test photos, the bark sound, Open Library, OMDb, and My Picks on the hosted site and Android. Capture the phone’s app settings showing 1.1.0. Upload the release APK to Drive and give your instructor access.
+5. To verify the web bundle contains the OMDb key without revealing its value, build with `flutter build web --release --dart-define-from-file=release-defines.json`, then use PowerShell:
 
    ```powershell
    $config = Get-Content -Raw release-defines.json | ConvertFrom-Json
